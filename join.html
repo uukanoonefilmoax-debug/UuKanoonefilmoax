@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ثبت‌نام عضویت | کانون فیلم و عکس دانشگاه ارومیه</title>
+<link rel="icon" href="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;500;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090d13;--bg2:#101823;--ink:#eef2f6;--mut:#9aa8b6;--amber:#f2a900;--line:#2b3b4e;--err:#ff7b7b}
+*{box-sizing:border-box;margin:0}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:radial-gradient(60% 50% at 80% 0,rgba(242,169,0,.14),transparent 70%),var(--bg);color:var(--ink);line-height:1.8;min-height:100vh;padding:24px 16px 48px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+main{max-width:520px;margin:0 auto}
+.head{text-align:center;margin-bottom:20px}
+.head img{width:110px}
+h1{font-weight:900;font-size:1.6rem}
+.lock{display:inline-flex;gap:6px;align-items:center;color:var(--amber);font-size:.85rem;margin-top:4px}
+form{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:16px}
+label{display:grid;gap:4px;font-weight:500;font-size:.95rem}
+input{font:inherit;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input:focus{border-color:var(--amber)}
+input.bad{border-color:var(--err)}
+.e{color:var(--err);font-size:.8rem;min-height:1.2em}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:300;font-size:.9rem;background:var(--bg);padding:12px;border-radius:10px;border:1.5px solid var(--line)}
+.chk input{width:20px;height:20px;margin-top:4px;accent-color:var(--amber)}
+button{font:inherit;font-weight:800;border:0;border-radius:99px;background:var(--amber);color:#111;padding:14px;cursor:pointer}
+button:disabled{opacity:.6}
+.note{font-size:.82rem;color:var(--mut)}
+#msg{display:none;padding:14px;border-radius:10px;font-size:.92rem}
+#msg.ok{display:block;background:#12301f;border:1px solid #2f7a4b}
+#msg.no{display:block;background:#33181a;border:1px solid var(--err)}
+a{color:var(--amber)}
+</style>
+</head>
+<body>
+<main>
+<div class="head"><img src="logo.png" alt=""><h1>ثبت‌نام عضویت</h1>
+<div class="lock">🔒 صفحه امن • اطلاعات شما فقط برای ثبت عضویت استفاده می‌شود</div></div>
+
+<form id="f" novalidate autocomplete="off">
+<label>نام و نام خانوادگی<input name="name" required autocomplete="off"><span class="e"></span></label>
+<label>شماره دانشجویی<input name="sid" inputmode="numeric" maxlength="14" required autocomplete="off"><span class="e"></span></label>
+<label>کد ملی<input name="nid" inputmode="numeric" maxlength="10" required autocomplete="off"><span class="e"></span></label>
+<label>رشته تحصیلی<input name="major" required autocomplete="off"><span class="e"></span></label>
+<label>شماره تماس<input name="phone" inputmode="tel" maxlength="11" placeholder="09123456789" required autocomplete="off"><span class="e"></span></label>
+<label class="chk"><input type="checkbox" name="stu" required>
+<span>تأیید می‌کنم که دانشجوی فعال دانشگاه ارومیه هستم. عضویت افراد غیر دانشجوی دانشگاه ارومیه پذیرفته نمی‌شود و اطلاعات توسط شورای مرکزی بررسی می‌شود.</span></label>
+<span class="e" id="stuE"></span>
+<button id="go" type="submit">ارسال درخواست عضویت</button>
+<p class="note">این فرم پس از ثبت، شما را به صفحه اصلی بازنمی‌گرداند. می‌توانید این تب را ببندید.</p>
+<div id="msg" role="status"></div>
+</form>
+</main>
+
+<script>
+/* آدرس دریافت‌کننده اطلاعات (Google Apps Script، Formspree و ...). تا خالی است، اطلاعات ارسال نمی‌شود. */
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyiJz2Ci_9BsXMdt4JvTJ6ISq5or5Nxo082bW6kC_PENqfGxZeluHjDGs59PcQxnttv/exec";
+
+const f=document.getElementById('f'),msg=document.getElementById('msg');
+const fa=s=>s.replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
+const codeOK=c=>{if(!/^\d{10}$/.test(c)||/^(\d)\1{9}$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=+c[i]*(10-i);const r=s%11;return r<2?+c[9]===r:+c[9]===11-r};
+const rules={
+ name:v=>v.trim().split(/\s+/).length>=2&&v.trim().length>=5||"نام و نام خانوادگی را کامل بنویسید",
+ sid:v=>/^\d{6,14}$/.test(v)||"شماره دانشجویی باید فقط عدد (حداقل ۶ رقم) باشد",
+ nid:v=>codeOK(v)||"کد ملی معتبر نیست (۱۰ رقم)",
+ major:v=>v.trim().length>=2||"رشته تحصیلی را بنویسید",
+ phone:v=>/^09\d{9}$/.test(v)||"شماره تماس باید به شکل 09123456789 باشد"
+};
+f.querySelectorAll('input[inputmode]').forEach(i=>i.addEventListener('input',()=>{i.value=fa(i.value).replace(/\D/g,'')}));
+function check(n){const i=f[n],v=i.value,r=rules[n](v),ok=r===true;i.classList.toggle('bad',!ok);i.nextElementSibling.textContent=ok?'':r;return ok}
+Object.keys(rules).forEach(n=>f[n].addEventListener('blur',()=>check(n)));
+f.addEventListener('submit',async e=>{
+ e.preventDefault();msg.className='';msg.style.display='none';
+ let ok=Object.keys(rules).map(check).every(Boolean);
+ document.getElementById('stuE').textContent=f.stu.checked?'':'برای عضویت باید دانشجوی دانشگاه ارومیه باشید';
+ if(!f.stu.checked)ok=false;
+ if(!ok)return;
+ if(!ENDPOINT){msg.className='no';msg.textContent='این فرم هنوز به سامانه دریافت اطلاعات متصل نشده است. لطفاً با مدیر کانون تماس بگیرید.';return}
+ const data={};Object.keys(rules).forEach(n=>data[n]=f[n].value.trim());
+ const b=document.getElementById('go');b.disabled=true;
+ try{
+  const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(data),referrerPolicy:'no-referrer'});
+  if(!r.ok)throw 0;
+  f.reset();msg.className='ok';msg.textContent='درخواست شما ثبت شد. پس از بررسی شورای مرکزی با شما تماس گرفته می‌شود.';
+ }catch(_){msg.className='no';msg.textContent='ارسال انجام نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.';b.disabled=false}
+ b.disabled=false;
+});
+</script>
+</body>
+</html>
